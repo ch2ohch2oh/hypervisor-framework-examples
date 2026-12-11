@@ -1,6 +1,6 @@
-# Minimal Hypervisor.framework example
+# Hypervisor.framework examples
 
-Run two Arm instructions inside a tiny VM on an Apple silicon Mac. The **host** is your C++ program. The **guest** is the code it runs in the VM. [C++ source](main.cpp) · [Hypervisor.framework documentation](https://developer.apple.com/documentation/hypervisor)
+Learn hardware-assisted virtualization on Apple silicon with two C++ examples. Start with a guest that runs two Arm instructions, then try a guest that echoes text through a virtual console. The **host** is your C++ program. The **guest** is the code it runs in the VM. [Hypervisor.framework documentation](https://developer.apple.com/documentation/hypervisor)
 
 ## Build and run
 
@@ -69,6 +69,21 @@ Stage 1 is disabled here, so the CPU uses `0x10000` directly as a guest physical
 ### Experiment with execute permission
 
 Remove `HV_MEMORY_EXEC` from `hv_vm_map` and run `make run` again. The first instruction fetch aborts and the program reports `Unexpected vCPU exit`. On an exception exit, `(exit_info->exception.syndrome >> 26) & 0x3f` gives the exception class. The abort is `0x20`, while `HVC` is `0x16`.
+
+## Next example: guest echo
+
+```sh
+make run-echo
+./hv-echo "Your own text"
+```
+
+The [guest echo function](echo_guest.S) reads one byte at a time from a virtual console and writes it back. The console lives at guest physical address `0x20000`. The [C++ host](echo.cpp) leaves that address unmapped so each load or store traps. This is *memory-mapped I/O* (MMIO).
+
+1. On a guest load, the host puts the next input byte in `X0`.
+2. On a guest store, the host reads `X0` and prints the byte.
+3. After each access, the host advances the guest PC by 4 bytes and resumes it. At end-of-input, the guest returns from its echo function and executes `HVC` to finish.
+
+[Arm’s guide to MMIO emulation](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/Learn%20the%20Architecture/Armv8-A%20virtualization.pdf#page=13)
 
 ## KVM vs. software emulation
 

@@ -1,4 +1,5 @@
-#include <Hypervisor/Hypervisor.h>
+#include "hv_check.h"
+
 #include <mach/vm_page_size.h>
 #include <sys/mman.h>
 
@@ -6,14 +7,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-
-static void check(hv_return_t result, const char *operation) {
-    if (result != HV_SUCCESS) {
-        std::fprintf(stderr, "%s failed (0x%08x)\n", operation,
-                     static_cast<unsigned>(result));
-        std::exit(EXIT_FAILURE);
-    }
-}
 
 int main() {
     // Define the guest program and its guest physical address (Arm IPA).
